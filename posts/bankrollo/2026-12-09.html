@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121212">
+<title>Новости дня — посты за 09.12.2026</title>
+<style>
+html { background: #121212; }
+body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 720px;
+       margin: 0 auto; padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+       line-height: 1.6; color: #e4e4e4; background: #121212; }
+h1 { font-size: 1.25rem; color: #f2f2f2; }
+article { background: #1e1e1e; border: 1px solid #2c2c2c; border-radius: 10px;
+           padding: 14px 16px; margin: 14px 0; }
+article:target { border-color: #6b9bf2; box-shadow: 0 0 0 2px #6b9bf255; }
+.meta { font-size: 0.82rem; color: #9a9a9a; margin-bottom: 6px; }
+.meta a { color: #6b9bf2; text-decoration: none; }
+p { margin: 0; white-space: pre-wrap; }
+.pics img { display: block; max-width: 100%; height: auto; border-radius: 8px;
+             margin: 0 0 10px; background: #2a2a2a; }
+</style>
+<script>
+/* Переход по ссылке #pNNN: картинки выше нужного поста догружаются позже и
+   сдвигают страницу — после каждой загрузки возвращаемся к посту, пока
+   человек сам не начал листать. */
+(function () {
+  var moved = false;
+  ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (e) {
+    window.addEventListener(e, function () { moved = true; }, { passive: true });
+  });
+  function jump() {
+    if (moved || !location.hash) return;
+    var el = document.getElementById(location.hash.slice(1));
+    if (el) el.scrollIntoView();
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    jump();
+    var imgs = document.images;
+    for (var i = 0; i < imgs.length; i++) {
+      imgs[i].addEventListener("load", jump);
+      imgs[i].addEventListener("error", jump);
+    }
+  });
+  window.addEventListener("load", jump);
+})();
+</script>
+</head>
+<body>
+<h1>Новости дня — посты за 09.12.2026</h1>
+<article id="p71451">
+<div class="meta">02:04 · <a href="https://t.me/bankrollo/71451" rel="noopener">Открыть в Telegram</a></div>
+<p>Ракета ударила в знаменитый 99-этажный небоскреб Kingdom Centre Tower в столице Саудовской Аравии. Ранее хуситы назвали небоскреб легитимной целью и призвали эвакуировать его. @bankeollo</p>
+</article>
+<article id="p71499">
+<div class="meta">18:42 · <a href="https://t.me/bankrollo/71499" rel="noopener">Открыть в Telegram</a></div>
+<div class="pics"><img src="../img/bankrollo/2026-12-09/71499_1.jpg" width="351" height="800" alt="" onerror="this.remove()"><img src="../img/bankrollo/2026-12-09/71499_2.jpg" width="351" height="800" alt="" onerror="this.remove()"></div>
+<p>У россиян начали красть аккаунты Госуслуг через MAX. Мошенники предлагают отключить платную подписку и присылают ссылки, по которым крадут данные. Одной из жертв прислали видео с издевательствами из её аккаунта. Женщина считала, что ссылки в MAX защищены лучше, чем в Telegram. @bankrollo UPD: Фейковые ссылки и их отправители заблокированы, сообщили в пресс-службе MAX .</p>
+</article>
+<article id="p71501">
+<div class="meta">18:50 · <a href="https://t.me/bankrollo/71501" rel="noopener">Открыть в Telegram</a></div>
+<p>Трамп берёт с инвесторов по $100 тысяч за ранний доступ к ИИ-мемам в своей соцсети. Ранее им обещали «важную инсайдерскую информацию, которая может влиять на рынок акций». @bankrollo https://t.me/bankrollo/66049 Трамп начнёт продавать ранний доступ к своим постам для частных инвесторов. Сейчас крупные компании уже платят за это до $100 тысяч в месяц. В основном Трамп постит ИИ-мемы о победе над Ираном. @bankrollo</p>
+</article>
+<article id="p71504">
+<div class="meta">19:19 · <a href="https://t.me/bankrollo/71504" rel="noopener">Открыть в Telegram</a></div>
+<p>Джарахова и Сардарова внесли в «коричневую зону» Ассоциации блогеров. Теперь сотрудничество с блогерами считается репутационным риском для брендов. @bankrollo</p>
+</article>
+<article id="p71507">
+<div class="meta">19:47 · <a href="https://t.me/bankrollo/71507" rel="noopener">Открыть в Telegram</a></div>
+<p>Эстония запретила россиянам и белорусам без постоянного ВНЖ покупать недвижимость в стране с 1 января 2027 года. Уже купленные квартиры и дома отбирать не будут. @bankrollo</p>
+</article>
+<article id="p71508">
+<div class="meta">20:02 · <a href="https://t.me/bankrollo/71508" rel="noopener">Открыть в Telegram</a></div>
+<p>54% компаний, использующих криптоактивы, планируют нарастить их долю в международных расчётах в ближайший год. Это следует из «Криптобарометра А7» — исследования А7 и НИУ ВШЭ при поддержке РБК Крипто. У 63% таких компаний на криптоактивы приходится не менее четверти трансграничных платежей. При этом 96% сталкивались с отказом части зарубежных партнёров от такой оплаты, 72% — с трудностями при переводе на банковский счёт. «Криптоактивы не заменяют банки, а дополняют существующую платёжную инфраструктуру», — отметил гендиректор А7 Илан Шор. Авторы сравнили пять сервисов полного цикла, включая A7 International: клиент платит по инвойсу в стейблкоинах, поставщик получает банковский перевод. @bankrollo</p>
+</article>
+<article id="p71511">
+<div class="meta">20:27 · <a href="https://t.me/bankrollo/71511" rel="noopener">Открыть в Telegram</a></div>
+<p>Швеция задержала санкционное судно «Джин Хуй» в Балтийском море. @bankrollo https://t.me/bankrollo/59834 Швеция отпустила «Джин Хуя» на свободу. Танкер, захваченный ещё, в мае не нарушал санкционных правил. @bankrollo</p>
+</article>
+<article id="p71513">
+<div class="meta">20:52 · <a href="https://t.me/bankrollo/71513" rel="noopener">Открыть в Telegram</a></div>
+<p>В Москве неожиданно приземлился правительственный борт США — Reuters. По данным трекеров, самолёт Минюста США прилетел из Риги. Официальных заявлений о визите не было. @bankrollo https://t.me/bankrollo/71321 Директор ФБР США прилетел в Москву в воскресенье на встречу с главой ФСБ — Axios со ссылкой на четыре источника. @bankrollo</p>
+</article>
+<article id="p71515">
+<div class="meta">21:13 · <a href="https://t.me/bankrollo/71515" rel="noopener">Открыть в Telegram</a></div>
+<p>Конфликт на Украине не закончится в ближайшее время — Рубио в обращении к странам НАТО. @bankrollo</p>
+</article>
+<article id="p71516">
+<div class="meta">21:34 · <a href="https://t.me/bankrollo/71516" rel="noopener">Открыть в Telegram</a></div>
+<p>У Прямой линии Путина нет ограничений по продолжительности — Песков. В прошлом году президент отвечал на вопросы россиян 4 часа 27 минут. Прямая линия пройдёт завтра @bankrollo</p>
+</article>
+<article id="p71518">
+<div class="meta">21:44 · <a href="https://t.me/bankrollo/71518" rel="noopener">Открыть в Telegram</a></div>
+<p>Проезд в электричках Подмосковья подорожает со 2 января. — Минимальный тариф — с 61 до 70 рублей. — Каждая следующая зона — с 39 до 43 рублей. — МЦД по «Тройке» — со 102 до 116 рублей. — МЦД по банковской карте — со 110 до 125 рублей. @bankrollo</p>
+</article>
+<article id="p71519">
+<div class="meta">22:00 · <a href="https://t.me/bankrollo/71519" rel="noopener">Открыть в Telegram</a></div>
+<p>ФРС повысила ключевую ставку на 0,25 п. п. с 4 до 4,25%. @bankrollo</p>
+</article>
+<article id="p71520">
+<div class="meta">22:12 · <a href="https://t.me/bankrollo/71520" rel="noopener">Открыть в Telegram</a></div>
+<div class="pics"><img src="../img/bankrollo/2026-12-09/71520_1.jpg" width="800" height="583" alt="" onerror="this.remove()"></div>
+<p>Американский рынок обвалился после повышения ставки. За 10 минут фондовый рынок потерял $365 млрд. @bankrollo</p>
+</article>
+<article id="p71522">
+<div class="meta">23:39 · <a href="https://t.me/bankrollo/71522" rel="noopener">Открыть в Telegram</a></div>
+<div class="pics"><img src="../img/bankrollo/2026-12-09/71522_1.jpg" width="800" height="460" alt="" onerror="this.remove()"></div>
+<p>Бензин в России подорожал на 17,5% с начала года, что почти в 2,5 раза выше инфляции. При этом рост цен на топливо ускоряется. За последнюю неделю цена выросла на 75 копеек, до 75,68 рубля. @bankrollo</p>
+</article>
+</body>
+</html>

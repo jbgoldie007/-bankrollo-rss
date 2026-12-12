@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121212">
+<title>Новости дня — посты за 03.12.2026</title>
+<style>
+html { background: #121212; }
+body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 720px;
+       margin: 0 auto; padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+       line-height: 1.6; color: #e4e4e4; background: #121212; }
+h1 { font-size: 1.25rem; color: #f2f2f2; }
+article { background: #1e1e1e; border: 1px solid #2c2c2c; border-radius: 10px;
+           padding: 14px 16px; margin: 14px 0; }
+article:target { border-color: #6b9bf2; box-shadow: 0 0 0 2px #6b9bf255; }
+.meta { font-size: 0.82rem; color: #9a9a9a; margin-bottom: 6px; }
+.meta a { color: #6b9bf2; text-decoration: none; }
+p { margin: 0; white-space: pre-wrap; }
+.pics img { display: block; max-width: 100%; height: auto; border-radius: 8px;
+             margin: 0 0 10px; background: #2a2a2a; }
+</style>
+<script>
+/* Переход по ссылке #pNNN: картинки выше нужного поста догружаются позже и
+   сдвигают страницу — после каждой загрузки возвращаемся к посту, пока
+   человек сам не начал листать. */
+(function () {
+  var moved = false;
+  ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (e) {
+    window.addEventListener(e, function () { moved = true; }, { passive: true });
+  });
+  function jump() {
+    if (moved || !location.hash) return;
+    var el = document.getElementById(location.hash.slice(1));
+    if (el) el.scrollIntoView();
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    jump();
+    var imgs = document.images;
+    for (var i = 0; i < imgs.length; i++) {
+      imgs[i].addEventListener("load", jump);
+      imgs[i].addEventListener("error", jump);
+    }
+  });
+  window.addEventListener("load", jump);
+})();
+</script>
+</head>
+<body>
+<h1>Новости дня — посты за 03.12.2026</h1>
+<article id="p71140">
+<div class="meta">16:40 · <a href="https://t.me/bankrollo/71140" rel="noopener">Открыть в Telegram</a></div>
+<div class="pics"><img src="../img/bankrollo/2026-12-03/71140_1.jpg" width="641" height="800" alt="" onerror="this.remove()"></div>
+<p>Дуров в майке представил ленту новостей в Telegram на криптофоруме в Дубае. @bankrollo https://t.me/bankrollo/71068 Дуров анонсировал новый образ на следующее выступление. @bankrollo</p>
+</article>
+<article id="p71143">
+<div class="meta">17:15 · <a href="https://t.me/bankrollo/71143" rel="noopener">Открыть в Telegram</a></div>
+<p>Маск стал на $43 млрд богаче, чем три следующих за ним миллиардера в списке богатейших людей мира вместе взятые — Джефф Безос, Ларри Пейдж и Сергей Брин. @bankrollo</p>
+</article>
+<article id="p71147">
+<div class="meta">17:43 · <a href="https://t.me/bankrollo/71147" rel="noopener">Открыть в Telegram</a></div>
+<p>13 биткоин-кошельков эпохи Сатоши Накамото за пару часов перевели все свои биткоины на более защищённые от взлома кошельки. Монеты на $35 млн пролежали без движения почти 17 лет. @bankrollo</p>
+</article>
+<article id="p71148">
+<div class="meta">17:55 · <a href="https://t.me/bankrollo/71148" rel="noopener">Открыть в Telegram</a></div>
+<p>За МКАДом вряд ли кто-то поймёт значение слова «нишевый» — первый зампред комитета Госдумы по культуре Александр Шолохов. @bankrollo</p>
+</article>
+<article id="p71150">
+<div class="meta">18:17 · <a href="https://t.me/bankrollo/71150" rel="noopener">Открыть в Telegram</a></div>
+<p>«Не паникуем, всем надо успокоиться и действовать». Биткоин и крипта используют гораздо более надежное шифрование, чем интернет — основатель Binance CZ. @bankrollo</p>
+</article>
+<article id="p71151">
+<div class="meta">18:23 · <a href="https://t.me/bankrollo/71151" rel="noopener">Открыть в Telegram</a></div>
+<p>Новых Мстителей и Дюну 3 перенесли на 14 января. Вместо блокбастеров в кинотеатрах покажут «Зиму в Простоквашино», фильм про Басту, «Чебурашку 3», «Волшебника Изумрудного города», «Умку» и «Хоттабыча». @bankrollo</p>
+</article>
+<article id="p71152">
+<div class="meta">18:51 · <a href="https://t.me/bankrollo/71152" rel="noopener">Открыть в Telegram</a></div>
+<p>Лавров в ближайшее время ответит на стенограмму Макрона и премьера Британии — МИД РФ. @bankrollo</p>
+</article>
+<article id="p71154">
+<div class="meta">19:20 · <a href="https://t.me/bankrollo/71154" rel="noopener">Открыть в Telegram</a></div>
+<p>Новые Мстители и Дюна 3 не выйдут даже в январе 2027 года — глава Ассоциации владельцев кинотеатров РФ Алексей Воронков. Покажут ли в России мировые премьеры вообще — неизвестно. @bankrollo</p>
+</article>
+<article id="p71157">
+<div class="meta">20:23 · <a href="https://t.me/bankrollo/71157" rel="noopener">Открыть в Telegram</a></div>
+<p>В Москве начнётся ледяной дождь в ближайший час — МЧС. @bankrollo</p>
+</article>
+<article id="p71158">
+<div class="meta">20:36 · <a href="https://t.me/bankrollo/71158" rel="noopener">Открыть в Telegram</a></div>
+<p>Дженсена Хуанга прямо сейчас допрашивают в Конгрессе, и весь процесс превратился в анекдот. Сенатор: Привлекательная китайская бизнесвумен, которая на 20 лет моложе вас, покупает чипы и технологии NVIDIA, а затем использует их в дата-центрах для китайских военных компаний. И к тому же она очень хочет заняться с вами сексом. Это не вызвало у вас никаких подозрений? Хуанг: Никаких подозрений. Сенатор: Вы правда такой наивный? Может, и на Солнце можно сесть, если ночью прилететь? Сенатор: Кроме того, вы дали ей доступ к своему телефону и компьютеру без присмотра, не так ли? Хуанг : Нет, сэр. Однако мне следовало быть осторожнее. Сенатор : Вы так думаете? Что навело вас на эту мысль, Шерлок. @bankrollo</p>
+</article>
+<article id="p71160">
+<div class="meta">21:10 · <a href="https://t.me/bankrollo/71160" rel="noopener">Открыть в Telegram</a></div>
+<p>Россия несерьезно относится к переговорам по Украине — госсекретарь США Марк Рубио на встрече НАТО. Рубио призвал Европу усилить военную поддержку Киева, пишет The Wall Street Journal. @bankrollo</p>
+</article>
+</body>
+</html>

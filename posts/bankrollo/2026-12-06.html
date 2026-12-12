@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121212">
+<title>Новости дня — посты за 06.12.2026</title>
+<style>
+html { background: #121212; }
+body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 720px;
+       margin: 0 auto; padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+       line-height: 1.6; color: #e4e4e4; background: #121212; }
+h1 { font-size: 1.25rem; color: #f2f2f2; }
+article { background: #1e1e1e; border: 1px solid #2c2c2c; border-radius: 10px;
+           padding: 14px 16px; margin: 14px 0; }
+article:target { border-color: #6b9bf2; box-shadow: 0 0 0 2px #6b9bf255; }
+.meta { font-size: 0.82rem; color: #9a9a9a; margin-bottom: 6px; }
+.meta a { color: #6b9bf2; text-decoration: none; }
+p { margin: 0; white-space: pre-wrap; }
+.pics img { display: block; max-width: 100%; height: auto; border-radius: 8px;
+             margin: 0 0 10px; background: #2a2a2a; }
+</style>
+<script>
+/* Переход по ссылке #pNNN: картинки выше нужного поста догружаются позже и
+   сдвигают страницу — после каждой загрузки возвращаемся к посту, пока
+   человек сам не начал листать. */
+(function () {
+  var moved = false;
+  ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (e) {
+    window.addEventListener(e, function () { moved = true; }, { passive: true });
+  });
+  function jump() {
+    if (moved || !location.hash) return;
+    var el = document.getElementById(location.hash.slice(1));
+    if (el) el.scrollIntoView();
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    jump();
+    var imgs = document.images;
+    for (var i = 0; i < imgs.length; i++) {
+      imgs[i].addEventListener("load", jump);
+      imgs[i].addEventListener("error", jump);
+    }
+  });
+  window.addEventListener("load", jump);
+})();
+</script>
+</head>
+<body>
+<h1>Новости дня — посты за 06.12.2026</h1>
+<article id="p71300">
+<div class="meta">09:21 · <a href="https://t.me/bankrollo/71300" rel="noopener">Открыть в Telegram</a></div>
+<p>Автор книги «Богатый папа, бедный папа» Роберт Кийосаки продал всю свою крипту. Он объяснил, что принял такое решение после предупреждения о том, что ИИ может взломать криптовалюты. При этом Кийосаки ранее предсказывал, что в этом году биткоин взлетит до $250000. @bankrollo</p>
+</article>
+<article id="p71301">
+<div class="meta">09:29 · <a href="https://t.me/bankrollo/71301" rel="noopener">Открыть в Telegram</a></div>
+<p>Водорослями начнут кормить детей в российских школах и детсадах. Роспотребнадзор рекомендовал добавлять их в школьное меню минимум дважды в неделю. Водоросли предлагают даже подмешивать в мясные котлеты, хлеб и оладьи, чтобы дети не чувствовали их специфического вкуса. @bankrollo</p>
+</article>
+<article id="p71302">
+<div class="meta">10:27 · <a href="https://t.me/bankrollo/71302" rel="noopener">Открыть в Telegram</a></div>
+<p>Глава ЦРУ приезжал в августе в Россию, чтобы представить Путину реальные данные по конфликту на Украине. Об этом сам Рэтклифф впервые рассказал на форуме по национальной обороне имени Рейгана в Вашингтоне. По его словам, Путин получает «более оптимистичные оценки», чем те, которые были в разведданных американцев. Кроме того, Рэтклифф заявил, что переговоры с Россией начнутся, если россияне увидят, что «всё больше украинских дронов достигают целей в Москве и Петербурге». Рэтклифф прилетал в Москву 25 августа. Он провёл переговоры с российскими спецслужбами, но не встречался с Путиным. @bankrollo</p>
+</article>
+<article id="p71303">
+<div class="meta">10:39 · <a href="https://t.me/bankrollo/71303" rel="noopener">Открыть в Telegram</a></div>
+<p>Сталину и советским войскам потребовалось меньше времени, чтобы дойти до Берлина, чем потребовалось Путину, чтобы продвинуться на 20% вглубь Украины — директор ЦРУ Рэтклифф. @bankrollo</p>
+</article>
+<article id="p71304">
+<div class="meta">10:55 · <a href="https://t.me/bankrollo/71304" rel="noopener">Открыть в Telegram</a></div>
+<p>Единственный способ не допустить большой войны с Западом — это показать сейчас, что страна, власть, экономика и народ к ней готовы, считает философ Дугин. @bankrollo</p>
+</article>
+<article id="p71306">
+<div class="meta">12:21 · <a href="https://t.me/bankrollo/71306" rel="noopener">Открыть в Telegram</a></div>
+<div class="pics"><img src="../img/bankrollo/2026-12-06/71306_1.jpg" width="679" height="800" alt="" onerror="this.remove()"></div>
+<p>Xbox Series S резко подорожала до 75 тысяч рублей. Консоль всегда позиционировалась как бюджетная и продавалась за 20 тысяч рублей. Всё из-за того, что Series S оказалась самым дешёвым способом поиграть в GTA VI. @bankrollo</p>
+</article>
+<article id="p71307">
+<div class="meta">13:02 · <a href="https://t.me/bankrollo/71307" rel="noopener">Открыть в Telegram</a></div>
+<p>Хакерам не удастся сорвать прямую линию с Путиным — глава Ростелекома. На неё уже поступило 1,3 миллиона вопросов от россиян, отметили в Кремле. @bankrollo</p>
+</article>
+<article id="p71308">
+<div class="meta">13:53 · <a href="https://t.me/bankrollo/71308" rel="noopener">Открыть в Telegram</a></div>
+<p>В Туркменистане весь интернет замедлили до 256 Кб/с. Теперь страна обогнала по блокировкам все государства мира, включая Россию. Граждане внезапно вернулись в 2005 год с ужасно медленным соединением и невозможностью скачать фильм, игру или даже просто видео. Это самый страшный вид блокировок: не поможет даже VPN. @bankrollo</p>
+</article>
+<article id="p71309">
+<div class="meta">14:33 · <a href="https://t.me/bankrollo/71309" rel="noopener">Открыть в Telegram</a></div>
+<p>Сбежавшие из России в трудное для страны время могут не торопиться назад, их тут не ждут, они не нужны — Медведев. @bankrollo</p>
+</article>
+<article id="p71310">
+<div class="meta">14:35 · <a href="https://t.me/bankrollo/71310" rel="noopener">Открыть в Telegram</a></div>
+<p>За «Единую Россию» голосовали с верой, что она поможет — уверен Путин. @bankrollo</p>
+</article>
+<article id="p71311">
+<div class="meta">14:53 · <a href="https://t.me/bankrollo/71311" rel="noopener">Открыть в Telegram</a></div>
+<p>Мы будем идти только вперёд! — Путин. @bankrollo</p>
+</article>
+<article id="p71312">
+<div class="meta">15:25 · <a href="https://t.me/bankrollo/71312" rel="noopener">Открыть в Telegram</a></div>
+<p>Медведева переизбрали председателем «Единой России» ещё на пять лет. Он занимает этот пост с мая 2012 года. @bankrollo</p>
+</article>
+<article id="p71314">
+<div class="meta">17:16 · <a href="https://t.me/bankrollo/71314" rel="noopener">Открыть в Telegram</a></div>
+<p>Трамп требовал от Nvidia отдавать 50% выручки от продажи чипов H200 Китаю в обмен на разрешение на их экспорт, пишет WSJ. Глава Nvidia Дженсен Хуанг предложил 15%, в итоге стороны сошлись на 25%. Кроме того, по просьбе администрации Трампа Хуанг пожертвовал $25 млн на строительство бального зала Белого дома. Теперь конгрессмены выясняют, можно ли считать это взяткой. @bankrollo</p>
+</article>
+<article id="p71316">
+<div class="meta">18:07 · <a href="https://t.me/bankrollo/71316" rel="noopener">Открыть в Telegram</a></div>
+<p>Питер потратил на 575 млн рублей больше Москвы на новогодние украшения — данные госзакупок. @bankrollo</p>
+</article>
+<article id="p71317">
+<div class="meta">18:16 · <a href="https://t.me/bankrollo/71317" rel="noopener">Открыть в Telegram</a></div>
+<p>Газпром нефть ввела лимиты на бензин по всей стране. На обычных АЗС отпускается до 60 литров на руки, на автоматических — до 40. @bankrollo https://t.me/bankrollo/71018 Татнефть ввела лимиты на бензин по всей России. Максимально можно заправить 50 литров, заливать топливо в канистры снова нельзя. @bankrollo</p>
+</article>
+<article id="p71318">
+<div class="meta">19:00 · <a href="https://t.me/bankrollo/71318" rel="noopener">Открыть в Telegram</a></div>
+<p>Уиткофф предлагал сделать из Крыма элитный российский курорт, чтобы заключить сделку с Украиной — The Washington Post. @bankrollo</p>
+</article>
+<article id="p71319">
+<div class="meta">19:43 · <a href="https://t.me/bankrollo/71319" rel="noopener">Открыть в Telegram</a></div>
+<p>Путин поручил не давать россиянам пустых обещаний. @bankrollo</p>
+</article>
+<article id="p71320">
+<div class="meta">20:29 · <a href="https://t.me/bankrollo/71320" rel="noopener">Открыть в Telegram</a></div>
+<p>ЕС, США и Украина подготовили новое мирное соглашение с отменой санкций для России — Politico. @bankrollo</p>
+</article>
+<article id="p71321">
+<div class="meta">20:47 · <a href="https://t.me/bankrollo/71321" rel="noopener">Открыть в Telegram</a></div>
+<p>В Москве неожиданно приземлился правительственный борт США — Reuters. По данным трекеров, самолёт Минюста США прилетел из Риги. Официальных заявлений о визите не было. @bankrollo</p>
+</article>
+<article id="p71322">
+<div class="meta">21:00 · <a href="https://t.me/bankrollo/71322" rel="noopener">Открыть в Telegram</a></div>
+<div class="pics"><img src="../img/bankrollo/2026-12-06/71322_1.jpg" width="571" height="800" alt="" onerror="this.remove()"></div>
+<p>Россия ударит по одной из стран ЕС до конца года. Так считает уже больше половины лудоманов с Polymarket. @bankrollo</p>
+</article>
+<article id="p71323">
+<div class="meta">21:14 · <a href="https://t.me/bankrollo/71323" rel="noopener">Открыть в Telegram</a></div>
+<p>Зеленский обвинил Nvidia и Хунга в помощи России. Президент Украины считает, что Nvidia виновата в том, что её чипы попадают в Россию через третьи страны, и давно могла остановить поставки, но не делает этого. Финское издание Yle посчитало, что Россия с 2022 года закупила чипов Nvidia более чем на €100 млн в обход санкций через сотни компаний-посредников. @bankrollo</p>
+</article>
+<article id="p71324">
+<div class="meta">22:28 · <a href="https://t.me/bankrollo/71324" rel="noopener">Открыть в Telegram</a></div>
+<p>Минюст США прибыл в Россию на самолёте Boeing 757-200 с бортовым номером N874TW. В январе этот борт перевёз захваченного Мадуро на суд в США. @bankrollo</p>
+</article>
+</body>
+</html>

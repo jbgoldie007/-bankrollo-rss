@@ -50,7 +50,7 @@ PUBLIC_BASE_URL = "https://jbgoldie007.github.io/-bankrollo-rss"
 CHANNELS = {
     "bankrollo": {
         "source": "https://wtf.roflcopter.fr/rss-bridge/?action=display&bridge=Telegram&username=bankrollo&format=Atom",
-        "title": "Bankrollo",
+        "title": "Новости дня",
         "feed_file": "feed_bankrollo.xml",
         # Правила исключения — читает LLM, формулируйте по-человечески.
         "exclude_rules": (
@@ -76,7 +76,7 @@ CHANNELS = {
     },
     "victorstepanych": {
         "source": "https://wtf.roflcopter.fr/rss-bridge/?action=display&bridge=Telegram&username=victorstepanych&format=Atom",
-        "title": "Victor Stepanych",
+        "title": "Геополитика",
         "feed_file": "feed_victorstepanych.xml",
         "exclude_rules": (
             "просьбы о помощи и сборы денег — для животных, людей, приютов, храмов, монастырей"
@@ -101,24 +101,10 @@ CHANNELS = {
         ],
         "exclude_raw_html": [],
     },
-    "condottieros": {
-        "source": "https://wtf.roflcopter.fr/rss-bridge/?action=display&bridge=Telegram&username=condottieros&format=Atom",
-        "title": "Condottieros",
-        "feed_file": "feed_condottieros.xml",
-        "exclude_rules": (
-            "посты, к которым прикреплён музыкальный файл (песня, трек), и посты, посвящённые песне или музыке"
-        ),
-        "exclude_keywords": [
-            r"file attachments?.*\.(mp3|m4a|ogg|flac|wav)",
-        ],
-        # Проверяется по сырому HTML поста до очистки (там видны вложения).
-        "exclude_raw_html": [
-            r"<audio", r"\.(mp3|m4a|ogg|flac|wav)\b",
-        ],
-    },
 }
 
 ARCHIVE_PATH = Path("posts_archive.json")
+DIGEST_STATE_PATH = Path("digest_state.json")
 POSTS_DIR = Path("posts")
 
 KEEP_DAYS = 30            # хранить записи лент, страницы постов и архив 30 дней
@@ -141,15 +127,34 @@ CATCHUP_DAYS = 4
 # Сколько секунд за один запуск можно тратить на нейросеть. Если она тормозит,
 # остальные дайджесты соберутся без неё (первое предложение поста), чтобы
 # запуск успел завершиться и ничего не потерялось.
-LLM_TIME_BUDGET = 360
+LLM_TIME_BUDGET = 540
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-OPENROUTER_MODELS = [
-    "openrouter/free",
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "openai/gpt-oss-20b:free",
+# Бесплатные модели на OpenRouter постоянно меняются (одни убирают, другие
+# добавляют). Поэтому при каждом запуске скрипт сам смотрит актуальный список
+# бесплатных моделей и берёт лучшие из доступных — по этому порядку
+# предпочтений (ищется кусок названия модели).
+OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+PREFERRED_FREE_MODELS = [
+    "nemotron-3-ultra",
+    "gemma-4-31b",
+    "deepseek-v4",
+    "deepseek",
+    "kimi-k2",
+    "glm-5",
+    "mistral-medium",
+    "nemotron-3-super",
+    "gpt-oss-120b",
+    "llama-3.3-70b",
+    "qwen3",
 ]
+MAX_MODELS_TO_TRY = 3
+# Не подходят для пересказа новостей (код, картинки, звук, модерация, мини-модели).
+SKIP_MODEL_WORDS = ["code", "coder", "safety", "guard", "lyria", "audio", "vision", "-vl", "omni",
+                    "nano", "-mini", "embed"]
+# Последний запасной вариант: OpenRouter сам выберет любую бесплатную модель.
+OPENROUTER_FALLBACK_MODEL = "openrouter/free"
 
 REQUEST_TIMEOUT = 25
 MAX_RETRIES = 3
@@ -163,6 +168,7 @@ UTC = ZoneInfo("UTC")
 # --------------------------------------------------------------------------
 
 ARTIFACT_PATTERNS = [
+    re.compile(r"Please open Telegram to view this post\.?\s*", re.IGNORECASE),
     re.compile(r"This media is not supported in your browser\.?\s*", re.IGNORECASE),
     re.compile(r"Media is too big\.?\s*", re.IGNORECASE),
     re.compile(r"VIEW IN TELEGRAM\.?\s*", re.IGNORECASE),
@@ -233,10 +239,12 @@ def prepare_text(raw_html: str):
     """Единая чистка текста поста. Возвращает текст либо None,
     если реального текста в посте нет (его нужно пропустить)."""
     text = BeautifulSoup(raw_html or "", "html.parser").get_text(separator=" ", strip=True)
-    if FORWARDED_RE.search(text):
-        return None
     for pattern in ARTIFACT_PATTERNS:
         text = pattern.sub("", text)
+    # Проверяем после чистки: "Please open Telegram... Forwarded from ..." —
+    # тоже пересланный пост.
+    if FORWARDED_RE.search(text):
+        return None
     text = strip_known_prefixes(text)
     text = strip_source_attribution(text)
     text = re.sub(r"\s+", " ", text).strip()
@@ -307,7 +315,7 @@ def ensure_emoji(summary: str) -> str:
         return s
     if _EMOJI_START_RE.match(s):
         return s
-    return "📌 " + s
+    return "📰 " + s
 
 
 SKIP_MARK = "SKIP"
@@ -548,6 +556,12 @@ def collect_posts() -> dict:
 # РЕЗЮМЕ: ОДНО ПРЕДЛОЖЕНИЕ + ЭМОДЗИ, ОДИН ЗАПРОС НА КАНАЛ В ДЕНЬ
 # --------------------------------------------------------------------------
 
+def first_sentence(s: str) -> str:
+    """Первое предложение пересказа (точка/!/? и дальше заглавная буква)."""
+    parts = re.split(r"(?<=[.!?…])\s+(?=[«\"A-ZА-ЯЁ])", s.strip(), maxsplit=1)
+    return parts[0].strip() if parts else s
+
+
 def algorithmic_summary(text: str) -> str:
     text = (text or "").strip()
     if not text:
@@ -559,26 +573,79 @@ def algorithmic_summary(text: str) -> str:
     return strip_source_attribution(first)
 
 
-CHUNK_SIZE = 12  # постов в одном запросе к LLM — меньше порция, надёжнее ответ
+CHUNK_SIZE = 8   # постов в одном запросе к LLM — меньше порция, внимательнее к каждому посту
+POST_TEXT_LIMIT = 2000   # сколько символов поста отдаём нейросети
+
+_MODELS_CACHE = None
 
 
-def build_prompt(posts: list, exclude_rules: str) -> str:
-    numbered = "\n".join(f"{i + 1}. {p['text'][:600]}" for i, p in enumerate(posts))
+def get_models() -> list:
+    """Список моделей для этого запуска: лучшие доступные бесплатные + запасной автовыбор."""
+    global _MODELS_CACHE
+    if _MODELS_CACHE is not None:
+        return _MODELS_CACHE
+    chosen = []
+    try:
+        resp = requests.get(OPENROUTER_MODELS_URL, timeout=20)
+        resp.raise_for_status()
+        free_ids = []
+        for m in resp.json().get("data", []):
+            mid = m.get("id", "")
+            pricing = m.get("pricing") or {}
+            is_free = mid.endswith(":free") or (
+                str(pricing.get("prompt", "1")) in ("0", "0.0") and str(pricing.get("completion", "1")) in ("0", "0.0"))
+            if not is_free or mid == OPENROUTER_FALLBACK_MODEL:
+                continue
+            if any(w in mid.lower() for w in SKIP_MODEL_WORDS):
+                continue
+            free_ids.append(mid)
+        for pref in PREFERRED_FREE_MODELS:
+            for mid in free_ids:
+                if pref in mid.lower() and mid not in chosen:
+                    chosen.append(mid)
+                    break
+            if len(chosen) >= MAX_MODELS_TO_TRY:
+                break
+        log(f"Бесплатных моделей на OpenRouter: {len(free_ids)}. Выбраны: {', '.join(chosen) or 'нет подходящих'}.")
+    except Exception as e:
+        log(f"Не удалось получить список моделей OpenRouter: {e}")
+    _MODELS_CACHE = chosen + [OPENROUTER_FALLBACK_MODEL]
+    return _MODELS_CACHE
+
+
+def build_prompt(posts: list, exclude_rules: str, prior_summaries=()) -> str:
+    numbered = "\n".join(f"{i + 1}. {p['text'][:POST_TEXT_LIMIT]}" for i, p in enumerate(posts))
     rules_block = ""
     if exclude_rules:
         rules_block = (
             "ПРАВИЛА ИСКЛЮЧЕНИЯ для этого канала — если пост подходит хотя бы под одно, "
             f"вместо резюме верни строку \"{SKIP_MARK}\": {exclude_rules}.\n"
         )
+    context = ""
+    if prior_summaries:
+        context = ("Уже опубликованные новости (только контекст для проверки дублей, "
+                   "не включай их в ответ):\n" + json.dumps(list(prior_summaries), ensure_ascii=False) + "\n")
     return (
         "Ты составляешь новостной дайджест Telegram-канала. "
         f"Ниже {len(posts)} постов, пронумерованных по порядку.\n"
         + rules_block +
-        f"Также верни \"{SKIP_MARK}\", если пост по смыслу повторяет более ранний пост из этого списка "
-        "(та же новость другими словами).\n"
-        "Для каждого остального поста напиши РОВНО ОДНО короткое предложение на русском "
-        "языке, передающее главное. Сам выдели суть — коротко и понятно. "
-        "В начало каждого предложения ОБЯЗАТЕЛЬНО поставь один подходящий по смыслу эмодзи. "
+        f"Для проверки дублей верни \"{SKIP_MARK}\", если пост повторяет более ранний пост "
+        "из списка или уже опубликованную новость без существенных новых фактов. "
+        "Продолжения событий, новые факты и дополнительные условия акций сохраняй, "
+        "если они не подпадают под правила исключения канала.\n"
+        + context +
+        "Для каждого остального поста напиши ОДНО короткое предложение на русском языке "
+        "своими словами — только главное событие: что произошло и с кем/где. "
+        "Обычно это 6–15 слов. Подробности, пояснения, последствия, реакции и второстепенные "
+        "цифры отбрасывай. Цифры оставляй, только если без них теряется смысл новости "
+        "(например, новая ставка, цена, число погибших). Не копируй предложение из поста.\n"
+        "Пример. Пост: «Село Лох в России третий день оцеплено пожарами, жители самостоятельно "
+        "возят воду на тракторах для защиты домов и заповедных лесов.» "
+        "Пересказ: «🔥 Село Лох в России третий день оцеплено пожарами.»\n"
+        "Ещё пример. Пост: «Банк России на заседании в пятницу сохранил ключевую ставку на уровне "
+        "16% годовых. Регулятор отметил, что инфляция замедляется быстрее ожиданий.» "
+        "Пересказ: «🏦 ЦБ сохранил ключевую ставку 16%.»\n"
+        "В начало каждого пересказа ОБЯЗАТЕЛЬНО поставь один подходящий по смыслу эмодзи. "
         "Если исходный пост на другом языке — переведи суть на русский. "
         "НЕ указывай источник новости (никаких 'пишет РБК', 'сообщает Baza', "
         "'— Известия' и т.п.) — только само событие.\n"
@@ -593,7 +660,7 @@ def _call_openrouter(model: str, prompt: str):
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.3,
-        "max_tokens": 4000,
+        "max_tokens": 6000,
     }
     headers = {
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
@@ -604,12 +671,12 @@ def _call_openrouter(model: str, prompt: str):
     return requests.post(OPENROUTER_URL, headers=headers, json=body, timeout=REQUEST_TIMEOUT)
 
 
-def _summarize_chunk(posts: list, exclude_rules: str):
+def _summarize_chunk(posts: list, exclude_rules: str, prior_summaries=()):
     """Один запрос к LLM на порцию постов. Возвращает список той же длины:
     строка-резюме либо None (пост нужно исключить). При провале — None."""
-    prompt = build_prompt(posts, exclude_rules)
+    prompt = build_prompt(posts, exclude_rules, prior_summaries)
 
-    for model in OPENROUTER_MODELS:
+    for model in get_models():
         for attempt in range(1, MAX_RETRIES + 1):
             try:
                 resp = _call_openrouter(model, prompt)
@@ -633,8 +700,14 @@ def _summarize_chunk(posts: list, exclude_rules: str):
 
             try:
                 data = resp.json()
-                content = data["choices"][0]["message"]["content"].strip()
+                content = (data["choices"][0]["message"].get("content") or "").strip()
+                content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
                 content = re.sub(r"^```(json)?|```$", "", content, flags=re.MULTILINE).strip()
+                # Иногда модель пишет пояснение до/после массива — берём сам массив.
+                if not content.startswith("["):
+                    m = re.search(r"\[.*\]", content, re.DOTALL)
+                    if m:
+                        content = m.group(0)
                 items = json.loads(content)
                 if not (
                     isinstance(items, list)
@@ -646,15 +719,24 @@ def _summarize_chunk(posts: list, exclude_rules: str):
                     continue
 
                 result = []
-                for s in items:
+                bad_items = 0
+                for post, s in zip(posts, items):
                     if is_skip(s):
                         result.append(None)
-                    else:
-                        result.append(strip_source_attribution(s.strip()))
+                        continue
+                    s = strip_source_attribution(first_sentence(s.strip()))
+                    # Ответ без русских букв или слишком короткий ("stash" и т.п.)
+                    # — модель сломалась на этом посте; берём первое предложение.
+                    if len(s) < 15 or not CYRILLIC_RE.search(s):
+                        bad_items += 1
+                        s = algorithmic_summary(post["text"])
+                    result.append(s)
+                if bad_items:
+                    log(f"OpenRouter: {bad_items} пересказ(ов) были пустыми/битыми — заменены первым предложением поста.")
 
                 kept = [s for s in result if s]
                 # Если модель "пропустила" вообще всё — это подозрительно, считаем ответ битым.
-                if not kept and len(posts) >= 3:
+                if not kept and len(posts) >= 3 and not prior_summaries:
                     log(f"OpenRouter: модель {model} исключила все посты — не верю, пробую ещё.")
                     time.sleep(BACKOFF_BASE ** attempt)
                     continue
@@ -674,9 +756,15 @@ def _summarize_chunk(posts: list, exclude_rules: str):
 
 
 _RUN_STARTED = time.monotonic()
+LLM_UNAVAILABLE = "LLM_UNAVAILABLE"   # нейросеть не успела/не ответила в этом запуске
+
+# Если нейросеть не успела, свежий день откладывается до следующего запуска
+# (они идут каждые 30 минут – несколько часов), а не собирается "сырым" текстом.
+# Запасной вариант без нейросети — только если день старше стольких дней.
+LLM_WAIT_DAYS = 2
 
 
-def summarize_batch(posts: list, exclude_rules: str):
+def summarize_batch(posts: list, exclude_rules: str, prior_summaries=()):
     """Резюме для всех постов канала за день. Возвращает список той же длины,
     где элемент — строка-резюме либо None (исключить). Если LLM недоступен
     хотя бы для одной порции — None целиком (сработает алгоритмический фолбэк)."""
@@ -684,19 +772,20 @@ def summarize_batch(posts: list, exclude_rules: str):
         log("OPENROUTER_API_KEY не задан — использую алгоритмическое резюме.")
         return None
     if time.monotonic() - _RUN_STARTED > LLM_TIME_BUDGET:
-        log("Время на нейросеть в этом запуске исчерпано — использую алгоритмическое резюме.")
-        return None
+        log("Время на нейросеть в этом запуске исчерпано.")
+        return LLM_UNAVAILABLE
 
     result = []
     for i in range(0, len(posts), CHUNK_SIZE):
         chunk = posts[i:i + CHUNK_SIZE]
         if time.monotonic() - _RUN_STARTED > LLM_TIME_BUDGET:
-            log("Время на нейросеть в этом запуске исчерпано — использую алгоритмическое резюме.")
-            return None
-        chunk_result = _summarize_chunk(chunk, exclude_rules)
+            log("Время на нейросеть в этом запуске исчерпано.")
+            return LLM_UNAVAILABLE
+        context = list(prior_summaries) + [s for s in result if s]
+        chunk_result = _summarize_chunk(chunk, exclude_rules, context)
         if chunk_result is None:
-            log("OpenRouter недоступен — использую алгоритмическое резюме.")
-            return None
+            log("OpenRouter недоступен.")
+            return LLM_UNAVAILABLE
         result.extend(chunk_result)
     return result
 
@@ -728,6 +817,31 @@ p {{ margin: 0; white-space: pre-wrap; }}
 .pics img {{ display: block; max-width: 100%; height: auto; border-radius: 8px;
              margin: 0 0 10px; background: #2a2a2a; }}
 </style>
+<script>
+/* Переход по ссылке #pNNN: картинки выше нужного поста догружаются позже и
+   сдвигают страницу — после каждой загрузки возвращаемся к посту, пока
+   человек сам не начал листать. */
+(function () {{
+  var moved = false;
+  ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (e) {{
+    window.addEventListener(e, function () {{ moved = true; }}, {{ passive: true }});
+  }});
+  function jump() {{
+    if (moved || !location.hash) return;
+    var el = document.getElementById(location.hash.slice(1));
+    if (el) el.scrollIntoView();
+  }}
+  document.addEventListener("DOMContentLoaded", function () {{
+    jump();
+    var imgs = document.images;
+    for (var i = 0; i < imgs.length; i++) {{
+      imgs[i].addEventListener("load", jump);
+      imgs[i].addEventListener("error", jump);
+    }}
+  }});
+  window.addEventListener("load", jump);
+}})();
+</script>
 </head>
 <body>
 <h1>{title}</h1>
@@ -740,6 +854,18 @@ ARTICLE_TEMPLATE = """<article id="p{msgid}">
 <div class="meta">{time_str} · <a href="{tg_link}" rel="noopener">Открыть в Telegram</a></div>
 {pics}<p>{text}</p>
 </article>"""
+
+
+def _img_size_attrs(path) -> str:
+    """width/height картинки — браузер заранее оставляет под неё место,
+    и страница не "прыгает", пока картинки догружаются."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            w, h = im.size
+        return f' width="{w}" height="{h}"'
+    except Exception:
+        return ""
 
 
 def write_day_page(channel_name: str, channel_title: str, target_date: str, posts: list) -> None:
@@ -758,7 +884,7 @@ def write_day_page(channel_name: str, channel_title: str, target_date: str, post
         pics = ""
         if imgs:
             pics = '<div class="pics">' + "".join(
-                f'<img src="../{html.escape(rel, quote=True)}" loading="lazy" alt="" '
+                f'<img src="../{html.escape(rel, quote=True)}"{_img_size_attrs(POSTS_DIR / rel)} alt="" '
                 f'onerror="this.remove()">' for rel in imgs
             ) + "</div>\n"
         articles.append(ARTICLE_TEMPLATE.format(
@@ -789,7 +915,7 @@ def restyle_existing_pages() -> None:
     for f in POSTS_DIR.glob("*/*.html"):
         try:
             page = f.read_text(encoding="utf-8")
-            if ".pics img" in page:
+            if "scrollIntoView" in page:
                 continue
             m = re.search(r"<title>(.*?)</title>", page, re.DOTALL)
             title = m.group(1) if m else ""
@@ -835,11 +961,46 @@ def format_date_ru(iso_date_str: str) -> str:
     return date.fromisoformat(iso_date_str).strftime("%d.%m.%Y")
 
 
-def digest_exists_in_feed(feed_path: Path, guid: str) -> bool:
-    if not feed_path.exists():
-        return False
-    parsed = feedparser.parse(str(feed_path))
-    return any(e.get("id") == guid or e.get("guid") == guid for e in parsed.entries)
+def load_digest_state() -> dict:
+    if not DIGEST_STATE_PATH.exists():
+        return {}
+    state = json.loads(DIGEST_STATE_PATH.read_text(encoding="utf-8"))
+    if not isinstance(state, dict) or any(not isinstance(v, dict) for v in state.values()):
+        raise ValueError("Некорректный digest_state.json")
+    return state
+
+
+def save_digest_state(state: dict) -> None:
+    tmp = DIGEST_STATE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
+    tmp.replace(DIGEST_STATE_PATH)
+
+
+def published_summaries(item, channel_name, target_date, posts_raw):
+    """Восстанавливаем пересказы старого дайджеста без запроса к LLM."""
+    if item is None:
+        return {}
+    links = {
+        (page_url(channel_name, target_date, p["msgid"]) if PUBLIC_BASE_URL else p["link"]): p["link"]
+        for p in posts_raw
+    }
+    result = {}
+    for part in re.split(r"(?:<br\s*/?>\s*){2,}", item["description"], flags=re.I):
+        soup = BeautifulSoup(part, "html.parser")
+        anchor = soup.find("a", href=True)
+        if anchor is None:
+            continue
+        key = links.get(anchor["href"])
+        if key is None:
+            raise ValueError(f"Нет исходного поста для RSS-ссылки {anchor['href']}")
+        anchor.decompose()
+        summary = soup.get_text(" ", strip=True)
+        if not summary or key in result:
+            raise ValueError("Не удалось однозначно восстановить пересказ из RSS")
+        result[key] = summary
+    if not result:
+        raise ValueError("Не удалось восстановить старый дайджест из RSS")
+    return result
 
 
 def load_existing_items(feed_path: Path, cutoff_date: date, default_link: str) -> list:
@@ -873,7 +1034,7 @@ def rebuild_feed(existing_items: list, new_item: dict, channel_name: str, channe
     fg.description(f"Автоматический ежедневный дайджест Telegram-канала {channel_title}")
     fg.language("ru")
 
-    all_items = list(existing_items)
+    all_items = [it for it in existing_items if not new_item or it["guid"] != new_item["guid"]]
     if new_item:
         all_items.append(new_item)
 
@@ -912,11 +1073,17 @@ def try_build_digest(archive: dict) -> None:
     now_msk = datetime.now(MSK)
     cutoff_date = now_msk.date() - timedelta(days=KEEP_DAYS)
 
+    state = load_digest_state()
+    pruned = {k: v for k, v in state.items() if k[-10:] >= cutoff_date.isoformat()}
+    if pruned != state:
+        save_digest_state(pruned)
+    state = pruned
+
     # От самого старого пропущенного дня к вчерашнему.
     for back in range(CATCHUP_DAYS, 0, -1):
         target_date = (now_msk.date() - timedelta(days=back)).isoformat()
         try:
-            build_digest_for_date(archive, target_date, cutoff_date)
+            build_digest_for_date(archive, target_date, cutoff_date, state)
         except Exception as e:
             log(f"ОШИБКА при сборке дайджестов за {target_date}: {e}")
 
@@ -930,69 +1097,104 @@ def try_build_digest(archive: dict) -> None:
         log(f"Не удалось удалить старые страницы: {e}")
 
 
-def build_digest_for_date(archive: dict, target_date: str, cutoff_date) -> None:
+def build_digest_for_date(archive: dict, target_date: str, cutoff_date, state: dict) -> None:
     for channel_name, cfg in CHANNELS.items():
         feed_path = Path(cfg["feed_file"])
         guid = f"digest-{channel_name}-{target_date}"
-
-        if digest_exists_in_feed(feed_path, guid):
-            log(f"[{channel_name}] Дайджест за {target_date} уже есть — пропускаю.")
-            continue
 
         posts_raw = [
             v for v in archive.values()
             if v.get("date") == target_date and v.get("channel") == channel_name
         ]
 
-        # Повторная чистка на случай записей, собранных старыми версиями скрипта:
-        # технический мусор, ключевые слова канала, точные и нечёткие дубли.
         posts_raw.sort(key=lambda p: (p["msgid"] if p["msgid"] is not None else 0, p["ts"]))
-        posts, seen_fp, kept_words = [], set(), []
-        dropped_kw = dropped_dup = 0
+        existing = load_existing_items(feed_path, cutoff_date, f"https://t.me/{channel_name}")
+        old_item = next((it for it in existing if it["guid"] == guid), None)
+
+        # Кэш хранит и пересказы, и решения SKIP (None). При первом запуске
+        # восстанавливаем уже опубликованные пересказы из RSS, не тратя токены.
+        saved = state.get(guid, {})
+        try:
+            published = published_summaries(old_item, channel_name, target_date, posts_raw)
+        except ValueError as e:
+            log(f"[{channel_name}] {target_date}: {e}; старый RSS оставлен без изменений.")
+            continue
+        processed = dict(saved)
+        processed.update(published)
+        by_link = {p["link"]: p for p in posts_raw}
+        if not posts_raw:
+            continue
+
+        # Сначала учитываем уже принятые новости, чтобы поздний пост
+        # не вытеснил ранее опубликованный якорь при проверке дублей.
+        seen_fp, kept_words = set(), []
+        for key, summary in processed.items():
+            if summary and key in by_link:
+                text = prepare_text(by_link[key]["text"]) or by_link[key]["text"]
+                seen_fp.add(text_fingerprint(text))
+                kept_words.append(word_set(text))
+
+        pending = []
         for p in posts_raw:
-            text = prepare_text(p.get("text", ""))
-            if text is None:
+            key = p["link"]
+            if key in processed:
                 continue
-            if keyword_excluded(text, "", cfg):
-                dropped_kw += 1
+            text = prepare_text(p.get("text", ""))
+            if text is None or keyword_excluded(text, "", cfg):
+                processed[key] = None
+                log(f"[{channel_name}] {p['msgid']}: SKIP (текст/ключевые слова)")
                 continue
             fp = text_fingerprint(text)
             if fp in seen_fp or is_near_duplicate(text, kept_words):
-                dropped_dup += 1
+                processed[key] = None
+                log(f"[{channel_name}] {p['msgid']}: SKIP (дубль)")
                 continue
             seen_fp.add(fp)
             kept_words.append(word_set(text))
-            p2 = dict(p)
-            p2["text"] = text
-            posts.append(p2)
+            pending.append(dict(p, text=text))
 
-        if dropped_kw or dropped_dup:
-            log(f"[{channel_name}] Исключено по ключевым словам: {dropped_kw}, дублей: {dropped_dup}.")
+        if pending:
+            log(f"[{channel_name}] {target_date}: новых для обработки {len(pending)}.")
+            context = [processed[p["link"]] for p in posts_raw if processed.get(p["link"])]
+            summaries = summarize_batch(pending, cfg.get("exclude_rules", ""), context)
+            if summaries == LLM_UNAVAILABLE:
+                age = (datetime.now(MSK).date() - date.fromisoformat(target_date)).days
+                if old_item is not None or (OPENROUTER_API_KEY and age <= LLM_WAIT_DAYS):
+                    log(f"[{channel_name}] {target_date}: новые посты отложены до следующего запуска.")
+                    continue
+                summaries = None
+            if summaries is None:
+                # Не добавляем старые исключённые новости без тематической
+                # фильтрации при миграции уже опубликованного дайджеста.
+                if old_item is not None:
+                    log(f"[{channel_name}] {target_date}: ожидаем LLM для дополнения RSS.")
+                    continue
+                summaries = [algorithmic_summary(p["text"]) for p in pending]
+            for p, summary in zip(pending, summaries):
+                processed[p["link"]] = ensure_emoji(summary) if summary else None
+                if not summary:
+                    log(f"[{channel_name}] {p['msgid']}: SKIP (LLM)")
 
-        if not posts:
-            log(f"[{channel_name}] Нет постов за {target_date} — {feed_path} не трогаю.")
+        # Не перезаписываем RSS, если опубликованный набор не изменился.
+        # Даже если всё исключено, сохраняем решения, чтобы не вызывать LLM снова.
+        accepted = {p["link"]: processed[p["link"]] for p in posts_raw if processed.get(p["link"])}
+        if not accepted or accepted == published:
+            if guid not in state or processed != saved:
+                save_digest_state({**state, guid: processed})
+                state[guid] = processed
             continue
 
-        log(f"[{channel_name}] Дайджест за {target_date}: {len(posts)} посто(в) на входе.")
-
-        summaries = summarize_batch(posts, cfg.get("exclude_rules", ""))
-        if summaries is None:
-            summaries = [algorithmic_summary(p["text"]) for p in posts]
-
-        # Оставляем только посты, которые LLM не исключил по правилам канала.
-        kept_pairs = [(p, s) for p, s in zip(posts, summaries) if s]
-        if not kept_pairs:
-            log(f"[{channel_name}] После фильтрации не осталось постов за {target_date} — {feed_path} не трогаю.")
-            continue
-        posts = [p for p, _ in kept_pairs]
-        summaries = [ensure_emoji(s) for _, s in kept_pairs]
+        posts = [dict(p, text=prepare_text(p["text"]) or p["text"])
+                 for p in posts_raw if p["link"] in accepted]
+        summaries = [accepted[p["link"]] for p in posts]
         log(f"[{channel_name}] В дайджест попадает: {len(posts)} посто(в).")
 
-        # Страница с полными текстами — на неё ведут ссылки из дайджеста.
+        # Не публикуем ссылки, если HTML не удалось записать.
         try:
             write_day_page(channel_name, cfg["title"], target_date, posts)
         except Exception as e:
             log(f"[{channel_name}] Не удалось записать страницу постов: {e}")
+            continue
 
         parts = []
         for p, s in zip(posts, summaries):
@@ -1009,13 +1211,14 @@ def build_digest_for_date(archive: dict, target_date: str, cutoff_date) -> None:
         }
 
         try:
-            existing = load_existing_items(feed_path, cutoff_date, f"https://t.me/{channel_name}")
             fg = rebuild_feed(existing, new_item, channel_name, cfg["title"])
             write_feed_atomically(fg, feed_path)
             log(f"[{channel_name}] {feed_path} обновлён.")
         except Exception as e:
             log(f"[{channel_name}] ОШИБКА записи {feed_path}: {e}. Файл не изменён.")
             continue
+        save_digest_state({**state, guid: processed})
+        state[guid] = processed
 
 
 
