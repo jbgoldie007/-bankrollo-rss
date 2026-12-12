@@ -157,6 +157,9 @@ SKIP_MODEL_WORDS = ["code", "coder", "safety", "guard", "lyria", "audio", "visio
 OPENROUTER_FALLBACK_MODEL = "openrouter/free"
 
 REQUEST_TIMEOUT = 25
+HISTORY_MAX_PAGES = 20  # максимум страниц на канал за запуск
+HISTORY_TIMEOUT = 8
+HISTORY_TIME_BUDGET = 75  # общий бюджет догрузки, секунды
 MAX_RETRIES = 3
 BACKOFF_BASE = 2
 
@@ -347,6 +350,117 @@ def fetch_source(url: str):
         return None
 
 
+def parse_history_page(raw_html: str, channel_name: str) -> list:
+    """Превращаем публичную историю Telegram в записи формата RSS-Bridge."""
+    soup = BeautifulSoup(raw_html, "html.parser")
+    entries = []
+    for msg in soup.select(".tgme_widget_message[data-post]"):
+        match = re.fullmatch(re.escape(channel_name) + r"/(\d+)", msg.get("data-post", ""), re.I)
+        stamp = msg.select_one(".tgme_widget_message_date time[datetime]")
+        if not match or stamp is None:
+            continue
+        try:
+            dt = datetime.fromisoformat(stamp["datetime"].replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                continue
+        except ValueError:
+            continue
+        chunks = []
+        # Сохраняем те же заголовки пересылки и цитаты, что RSS-Bridge.
+        forwarded = msg.select_one(".tgme_widget_message_forwarded_from")
+        if forwarded:
+            chunks.append(str(forwarded))
+        reply = msg.select_one(".tgme_widget_message_reply")
+        if reply:
+            author = reply.select_one(".tgme_widget_message_author_name")
+            quoted = reply.select_one(".tgme_widget_message_text, .tgme_widget_message_metatext")
+            chunks.append("<blockquote>" + (str(author) if author else "") +
+                          (str(quoted) if quoted else "") +
+                          html.escape(reply.get("href", "")) + "</blockquote>")
+        body = msg.select_one(".tgme_widget_message_bubble > .tgme_widget_message_text")
+        if body is None:
+            body = msg.select_one(".tgme_widget_message_text.js-message_text")
+            if body is not None and body.find_parent(class_="tgme_widget_message_reply"):
+                body = None
+        if body is not None:
+            chunks.append(str(body))
+        for media in msg.select(".tgme_widget_message_photo_wrap, .tgme_widget_message_video_thumb"):
+            chunks.append(str(media))
+        preview = msg.select_one(".tgme_widget_message_link_preview")
+        if preview is not None:
+            chunks.append(str(preview))
+        poll = msg.select_one(".tgme_widget_message_poll")
+        if poll:
+            chunks.append(str(poll))
+        # Не превращаем голую цитату, пересылку или картинку в новую новость.
+        if body is None and poll is None and preview is None:
+            continue
+        entries.append({
+            "link": f"https://t.me/{channel_name}/{match.group(1)}",
+            "summary": "<br>".join(chunks),
+            "published_parsed": dt.astimezone(UTC).utctimetuple(),
+        })
+    return entries
+
+
+def fetch_history(channel_name: str, cutoff: date, deadline: float) -> list:
+    """Идём назад по публичным страницам, включая дырки между известными ID."""
+    entries, seen = [], set()
+    before = None
+    covered = False
+    for _ in range(HISTORY_MAX_PAGES):
+        remaining = deadline - time.monotonic()
+        if remaining <= 1:
+            break
+        try:
+            response = requests.get(
+                f"https://t.me/s/{channel_name}",
+                params={"before": before} if before is not None else {},
+                timeout=min(HISTORY_TIMEOUT, remaining),
+                headers={"User-Agent": "Mozilla/5.0 (compatible; DigestBot/2.0)"},
+            )
+            response.raise_for_status()
+            soup = BeautifulSoup(response.content, "html.parser")
+            # Для пагинации считаем ВСЕ ID, в том числе посты без текста.
+            ids = []
+            dates = []
+            for msg in soup.select(".tgme_widget_message[data-post]"):
+                m = re.fullmatch(re.escape(channel_name) + r"/(\d+)", msg.get("data-post", ""), re.I)
+                if not m:
+                    continue
+                ids.append(int(m.group(1)))
+                stamp = msg.select_one(".tgme_widget_message_date time[datetime]")
+                if stamp:
+                    try:
+                        dt = datetime.fromisoformat(stamp["datetime"].replace("Z", "+00:00"))
+                        if dt.tzinfo is not None:
+                            dates.append(dt.astimezone(MSK).date())
+                    except ValueError:
+                        pass
+            if not ids:
+                log(f"[{channel_name}] История Telegram: нет ID на странице.")
+                break
+            for entry in parse_history_page(response.text, channel_name):
+                d = datetime(*entry["published_parsed"][:6], tzinfo=UTC).astimezone(MSK).date()
+                if d >= cutoff and entry["link"] not in seen:
+                    entries.append(entry)
+                    seen.add(entry["link"])
+            if dates and min(dates) < cutoff:
+                covered = True
+                break
+            cursor = min(ids)
+            if before is not None and cursor >= before:
+                log(f"[{channel_name}] История Telegram: курсор не меняется.")
+                break
+            before = cursor
+        except Exception as e:
+            log(f"[{channel_name}] История Telegram недоступна: {e}")
+            break
+    log(f"[{channel_name}] История Telegram: {len(entries)} текстовых записей; "
+        f"граница {cutoff}: {'достигнута' if covered else 'не достигнута'}.")
+    return entries
+
+
 # --------------------------------------------------------------------------
 # КАРТИНКИ К ПОСТАМ
 # --------------------------------------------------------------------------
@@ -472,23 +586,30 @@ def collect_posts() -> dict:
     for v in archive.values():
         seen_fp.setdefault(v.get("channel"), set()).add(text_fingerprint(v.get("text", "")))
 
+    history_cutoff = datetime.now(MSK).date() - timedelta(days=CATCHUP_DAYS)
     for channel_name, cfg in CHANNELS.items():
         parsed = fetch_source(cfg["source"])
-        if not parsed or not getattr(parsed, "entries", None):
-            continue
-
-        for entry in parsed.entries:
+        entries = list(getattr(parsed, "entries", []) or [])
+        # Каждому каналу выделяем собственную долю бюджета, чтобы
+        # недоступность первого не лишала остальные резервного источника.
+        deadline = time.monotonic() + HISTORY_TIME_BUDGET / len(CHANNELS)
+        entries.extend(fetch_history(channel_name, history_cutoff, deadline))
+        seen_ids = set()
+        for entry in entries:
             link = (entry.get("link") or "").strip()
             if not link:
                 continue
 
             msgid = extract_msgid(link)
             key = f"{channel_name}:{msgid}" if msgid is not None else f"{channel_name}:{link}"
+            if key in seen_ids:
+                continue
             raw = entry.get("summary", "")
             if not raw and entry.get("content"):
                 raw = entry["content"][0].get("value", "")
 
             if key in archive:
+                seen_ids.add(key)
                 # Пост уже собран ранее (до появления картинок) — докачиваем
                 # картинки, если он свежий и картинок у него ещё нет.
                 old = archive[key]
@@ -513,16 +634,21 @@ def collect_posts() -> dict:
             text = prepare_text(raw)
             if text is None:
                 skipped += 1
+                log(f"[{channel_name}] {msgid}: исключён (нет текста/технический мусор)")
                 continue
 
             if keyword_excluded(text, raw, cfg):
                 skipped += 1
+                seen_ids.add(key)
+                log(f"[{channel_name}] {msgid}: исключён (ключевые слова)")
                 continue
 
             fp = text_fingerprint(text)
             fps = seen_fp.setdefault(channel_name, set())
             if fp in fps:
                 skipped += 1
+                seen_ids.add(key)
+                log(f"[{channel_name}] {msgid}: исключён (точный дубль)")
                 continue
 
             post_date = pub_dt.astimezone(MSK).date().isoformat()
@@ -539,6 +665,7 @@ def collect_posts() -> dict:
                 "images": images,
             }
             fps.add(fp)
+            seen_ids.add(key)
             new_count += 1
 
     archive = prune_archive(archive)
